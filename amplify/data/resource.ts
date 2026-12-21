@@ -1,17 +1,59 @@
 import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
+import { WGA_SYSTEM_PROMPT } from "./wga-knowledge";
 
-/*== STEP 1 ===============================================================
-The section below creates a Todo database table with a "content" field. Try
-adding a new "isDone" field as a boolean. The authorization rule below
-specifies that any user authenticated via an API key can "create", "read",
-"update", and "delete" any "Todo" records.
-=========================================================================*/
+// Claude Sonnet 5.6 is not yet in a.ai.model()'s built-in list, so the Bedrock
+// global inference profile ID is used directly.
+const CLAUDE_SONNET_5_6 = { resourcePath: "global.anthropic.claude-sonnet-5-6" };
+
 const schema = a.schema({
-  Todo: a
-    .model({
-      content: a.string(),
+  // Streaming multi-turn chat for signed-in users (office kiosk, staff).
+  chat: a
+    .conversation({
+      aiModel: CLAUDE_SONNET_5_6,
+      systemPrompt: WGA_SYSTEM_PROMPT,
+      inferenceConfiguration: {
+        temperature: 0.3,
+        maxTokens: 1000,
+      },
     })
-    .authorization((allow) => [allow.publicApiKey()]),
+    .authorization((allow) => allow.owner()),
+
+  // Single request/response for anonymous website visitors.
+  askWga: a
+    .generation({
+      aiModel: CLAUDE_SONNET_5_6,
+      systemPrompt: WGA_SYSTEM_PROMPT,
+      inferenceConfiguration: {
+        temperature: 0.3,
+        maxTokens: 800,
+      },
+    })
+    .arguments({
+      question: a.string().required(),
+      history: a.string(),
+    })
+    .returns(
+      a.customType({
+        answer: a.string(),
+      })
+    )
+    .authorization((allow) => [allow.guest(), allow.authenticated()]),
+
+  // Greetings shown on the office TV, managed by admins.
+  WelcomeMessage: a
+    .model({
+      title: a.string().required(),
+      message: a.string(),
+      guestName: a.string(),
+      startsAt: a.datetime(),
+      endsAt: a.datetime(),
+      active: a.boolean().default(true),
+    })
+    .authorization((allow) => [
+      allow.guest().to(["read"]),
+      allow.authenticated().to(["read"]),
+      allow.group("ADMINS"),
+    ]),
 });
 
 export type Schema = ClientSchema<typeof schema>;
@@ -19,38 +61,6 @@ export type Schema = ClientSchema<typeof schema>;
 export const data = defineData({
   schema,
   authorizationModes: {
-    defaultAuthorizationMode: "apiKey",
-    apiKeyAuthorizationMode: {
-      expiresInDays: 30,
-    },
+    defaultAuthorizationMode: "userPool",
   },
 });
-
-/*== STEP 2 ===============================================================
-Go to your frontend source code. From your client-side code, generate a
-Data client to make CRUDL requests to your table. (THIS SNIPPET WILL ONLY
-WORK IN THE FRONTEND CODE FILE.)
-
-Using JavaScript or Next.js React Server Components, Middleware, Server 
-Actions or Pages Router? Review how to generate Data clients for those use
-cases: https://docs.amplify.aws/gen2/build-a-backend/data/connect-to-API/
-=========================================================================*/
-
-/*
-"use client"
-import { generateClient } from "aws-amplify/data";
-import type { Schema } from "@/amplify/data/resource";
-
-const client = generateClient<Schema>() // use this Data client for CRUDL requests
-*/
-
-/*== STEP 3 ===============================================================
-Fetch records from the database and use them in your frontend component.
-(THIS SNIPPET WILL ONLY WORK IN THE FRONTEND CODE FILE.)
-=========================================================================*/
-
-/* For example, in a React component, you can use this snippet in your
-  function's RETURN statement */
-// const { data: todos } = await client.models.Todo.list()
-
-// return <ul>{todos.map(todo => <li key={todo.id}>{todo.content}</li>)}</ul>
