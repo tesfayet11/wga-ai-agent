@@ -1,0 +1,33 @@
+.kiosk-header-right {
+  display: flex;
+  align-items: center;
+  gap: 1.5vw;
+}
+
+.sonic-status {
+  padding: 0.3em 0.9em;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  font-size: clamp(0.9rem, 1.4vw, 1.4rem);
+}
+
+.sonic-status-speaking {
+  background: white;
+  color: #145a33;
+}
+
+.kiosk .sonic-end {
+  background: transparent;
+  color: white;
+  border: 3px solid white;
+  box-shadow: none;
+}
+
+.kiosk .sonic-signout {
+  padding: 0.6em 1.2em;
+  font-size: clamp(0.8rem, 1.2vw, 1.2rem);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+}

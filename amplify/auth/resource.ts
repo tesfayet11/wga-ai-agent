@@ -8,5 +8,6 @@ export const auth = defineAuth({
   loginWith: {
     email: true,
   },
-  groups: ["ADMINS"],
+  // KIOSK: the account the office TV signs in with (Nova Sonic voice kiosk).
+  groups: ["ADMINS", "KIOSK"],
 });
