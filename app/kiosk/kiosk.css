@@ -1,0 +1,191 @@
+.kiosk {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: 3vh 5vw;
+  color: white;
+  background: radial-gradient(circle at 20% 10%, #2e9e5b 0%, #145a33 55%, #0a2e1a 100%);
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  overflow: hidden;
+}
+
+.kiosk-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: clamp(1.2rem, 2.2vw, 2.2rem);
+}
+
+.kiosk-brand {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.kiosk-clock {
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.kiosk-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2vh;
+}
+
+.kiosk-greeting {
+  margin: 0;
+  font-size: clamp(2.5rem, 6vw, 6rem);
+  line-height: 1.1;
+}
+
+.kiosk-sub {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.4vw, 2.4rem);
+  opacity: 0.9;
+}
+
+.kiosk-notice {
+  margin: 0;
+  padding: 0.6em 1em;
+  align-self: flex-start;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: clamp(1rem, 1.8vw, 1.8rem);
+}
+
+.kiosk-slide {
+  margin-top: 4vh;
+  max-width: 60ch;
+  padding: 2vh 2vw;
+  border-left: 6px solid rgba(255, 255, 255, 0.6);
+  animation: kiosk-fade 0.8s ease;
+}
+
+.kiosk-slide h2 {
+  margin: 0 0 0.4em;
+  font-size: clamp(1.5rem, 3vw, 3rem);
+}
+
+.kiosk-slide p {
+  margin: 0;
+  font-size: clamp(1.1rem, 2vw, 2rem);
+  opacity: 0.9;
+}
+
+@keyframes kiosk-fade {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.kiosk-conversation {
+  display: flex;
+  flex-direction: column;
+  gap: 3vh;
+  max-width: 90%;
+}
+
+.kiosk-heard {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.2vw, 2.2rem);
+  opacity: 0.8;
+  font-style: italic;
+}
+
+.kiosk-answer {
+  margin: 0;
+  font-size: clamp(1.6rem, 3.4vw, 3.4rem);
+  line-height: 1.3;
+  white-space: pre-wrap;
+}
+
+.kiosk-footer {
+  display: flex;
+  align-items: center;
+  gap: 2vw;
+  flex-wrap: wrap;
+}
+
+.kiosk-langs {
+  display: flex;
+  gap: 0.6vw;
+}
+
+.kiosk .kiosk-lang {
+  padding: 0.7em 1.4em;
+  font-size: clamp(1rem, 1.6vw, 1.6rem);
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: white;
+}
+
+.kiosk .kiosk-lang.active {
+  background: white;
+  color: #145a33;
+}
+
+.kiosk .kiosk-talk {
+  flex: 1;
+  min-width: 260px;
+  padding: 1em 1.6em;
+  font-size: clamp(1.4rem, 2.6vw, 2.6rem);
+  font-weight: 700;
+  border-radius: 999px;
+  border: none;
+  background: white;
+  color: #145a33;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.kiosk .kiosk-talk-listening {
+  background: #ff5a4f;
+  color: white;
+  animation: kiosk-pulse 1.2s infinite;
+}
+
+.kiosk .kiosk-talk-thinking {
+  opacity: 0.7;
+}
+
+@keyframes kiosk-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 90, 79, 0.6);
+  }
+  50% {
+    box-shadow: 0 0 0 24px rgba(255, 90, 79, 0);
+  }
+}
+
+.kiosk .kiosk-done {
+  padding: 0.9em 1.6em;
+  font-size: clamp(1rem, 1.8vw, 1.8rem);
+  border-radius: 999px;
+  border: 2px solid white;
+  background: transparent;
+  color: white;
+}
+
+.kiosk-typed {
+  flex: 1;
+  display: flex;
+  gap: 1vw;
+}
+
+.kiosk-typed input {
+  flex: 1;
+  padding: 0.8em 1em;
+  font-size: clamp(1rem, 1.8vw, 1.8rem);
+  border-radius: 12px;
+  border: none;
+}

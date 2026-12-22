@@ -34,6 +34,8 @@ export default function AskWga() {
       history,
     });
 
+    if (errors?.length) console.error("askWga failed", errors);
+
     const answer =
       data?.answer ??
       (errors?.length

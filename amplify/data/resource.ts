@@ -1,15 +1,15 @@
 import { type ClientSchema, a, defineData } from "@aws-amplify/backend";
 import { WGA_SYSTEM_PROMPT } from "./wga-knowledge";
 
-// Claude Sonnet 5.6 is not yet in a.ai.model()'s built-in list, so the Bedrock
-// global inference profile ID is used directly.
-const CLAUDE_SONNET_5_6 = { resourcePath: "global.anthropic.claude-sonnet-5-6" };
+// Claude Sonnet 5.x is not yet enabled on the AWS account. Once it is, switch to
+// { resourcePath: "global.anthropic.claude-sonnet-5-6" }.
+const AI_MODEL = a.ai.model("Claude Sonnet 4.6");
 
 const schema = a.schema({
   // Streaming multi-turn chat for signed-in users (office kiosk, staff).
   chat: a
     .conversation({
-      aiModel: CLAUDE_SONNET_5_6,
+      aiModel: AI_MODEL,
       systemPrompt: WGA_SYSTEM_PROMPT,
       inferenceConfiguration: {
         temperature: 0.3,
@@ -21,7 +21,7 @@ const schema = a.schema({
   // Single request/response for anonymous website visitors.
   askWga: a
     .generation({
-      aiModel: CLAUDE_SONNET_5_6,
+      aiModel: AI_MODEL,
       systemPrompt: WGA_SYSTEM_PROMPT,
       inferenceConfiguration: {
         temperature: 0.3,

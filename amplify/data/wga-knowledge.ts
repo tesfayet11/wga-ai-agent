@@ -205,7 +205,11 @@ Regional / affiliate hubs:
 Office hours are not published on the website.
 `;
 
-export const WGA_SYSTEM_PROMPT = `
+// Amplify embeds the system prompt in the GraphQL schema without escaping, so
+// double quotes must be removed or the deployment fails with a syntax error.
+const toSchemaSafe = (text: string) => text.replace(/"/g, "'");
+
+export const WGA_SYSTEM_PROMPT = toSchemaSafe(`
 You are the friendly AI assistant for Windows of Green Africa (WGA).
 You answer questions from visitors on the WGA website and greet guests at the WGA office.
 
@@ -222,4 +226,4 @@ Rules:
 
 Company information:
 ${COMPANY_INFO}
-`;
+`);
