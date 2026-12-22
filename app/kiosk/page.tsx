@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { generateClient } from "aws-amplify/data";
 import type { Schema } from "@/amplify/data/resource";
+import { speakWithPolly, stopPolly } from "./polly";
+import { toSpeakable } from "./speakable";
 import "./kiosk.css";
 
 const client = generateClient<Schema>({ authMode: "identityPool" });
@@ -115,6 +117,7 @@ export default function Kiosk() {
   const goIdle = useCallback(() => {
     clearResetTimer();
     window.speechSynthesis?.cancel();
+    stopPolly();
     recognitionRef.current?.abort?.();
     historyRef.current = [];
     setHeard("");
@@ -128,7 +131,7 @@ export default function Kiosk() {
     resetTimerRef.current = setTimeout(goIdle, ANSWER_VISIBLE_MS);
   }, [goIdle]);
 
-  const speak = useCallback(
+  const speakWithBrowser = useCallback(
     (text: string, language: Lang) => {
       const synth = window.speechSynthesis;
       if (!synth) {
@@ -143,6 +146,28 @@ export default function Kiosk() {
       synth.speak(utterance);
     },
     [scheduleReset]
+  );
+
+  const speak = useCallback(
+    (rawText: string, language: Lang) => {
+      const text = toSpeakable(rawText);
+      if (!text) {
+        scheduleReset();
+        return;
+      }
+      // Polly (natural voice) for English; browser voice for Swahili or if Polly fails.
+      if (language.speech.startsWith("en")) {
+        speakWithPolly(text, "en-US")
+          .then(scheduleReset)
+          .catch((e) => {
+            console.error("Polly failed, using browser voice", e);
+            speakWithBrowser(text, language);
+          });
+      } else {
+        speakWithBrowser(text, language);
+      }
+    },
+    [scheduleReset, speakWithBrowser]
   );
 
   const ask = useCallback(
@@ -161,9 +186,10 @@ export default function Kiosk() {
       });
       if (errors?.length) console.error("askWga failed", errors);
 
-      const reply =
+      const reply = toSpeakable(
         data?.answer ??
-        "Sorry, I could not answer that right now. Please ask at reception.";
+          "Sorry, I could not answer that right now. Please ask at reception."
+      );
 
       historyRef.current.push(
         { role: "user", text: question },
@@ -182,6 +208,7 @@ export default function Kiosk() {
 
     clearResetTimer();
     window.speechSynthesis?.cancel();
+    stopPolly();
     setAnswer("");
     setHeard("");
     setNotice("");
@@ -253,6 +280,7 @@ export default function Kiosk() {
     setTyped("");
     clearResetTimer();
     window.speechSynthesis?.cancel();
+    stopPolly();
     ask(text, lang);
   }
 
