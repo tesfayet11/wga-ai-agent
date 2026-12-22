@@ -147,6 +147,20 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
 }
 
+.kiosk .kiosk-talk-start {
+  animation: kiosk-invite 2.4s ease-in-out infinite;
+}
+
+@keyframes kiosk-invite {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 20px rgba(255, 255, 255, 0);
+  }
+}
+
 .kiosk .kiosk-talk-listening {
   background: #ff5a4f;
   color: white;

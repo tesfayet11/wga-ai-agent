@@ -3,19 +3,46 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { generateClient } from "aws-amplify/data";
 import type { Schema } from "@/amplify/data/resource";
-import { speakWithPolly, stopPolly } from "./polly";
+import { speakWithPolly, stopPolly, warmUpPolly } from "./polly";
 import { toSpeakable } from "./speakable";
 import "./kiosk.css";
 
 const client = generateClient<Schema>({ authMode: "identityPool" });
 
 type Phase = "idle" | "listening" | "thinking" | "answer";
-type Lang = { label: string; speech: string };
+type Lang = {
+  label: string;
+  speech: string;
+  start: string;
+  talk: string;
+  welcomeTo: string;
+  welcomeName: string;
+  // Shown under the greeting and spoken after it when the visitor taps Start.
+  intro: string;
+};
 type Turn = { role: "user" | "assistant"; text: string };
 
 const LANGUAGES: Lang[] = [
-  { label: "English", speech: "en-US" },
-  { label: "Kiswahili", speech: "sw-TZ" },
+  {
+    label: "English",
+    speech: "en-US",
+    start: "Start",
+    talk: "Tap to talk",
+    welcomeTo: "Welcome to Windows of Green Africa",
+    welcomeName: "Welcome,",
+    intro:
+      "I'm the WGA virtual assistant. Whenever you need further assistance, just tap the Tap to talk button and ask me your question.",
+  },
+  {
+    label: "Kiswahili",
+    speech: "sw-TZ",
+    start: "Anza",
+    talk: "Gusa uongee",
+    welcomeTo: "Karibu Windows of Green Africa",
+    welcomeName: "Karibu,",
+    intro:
+      "Mimi ni msaidizi wa kidijitali wa WGA. Ukihitaji msaada zaidi, gusa kitufe cha Gusa uongee kisha uulize swali lako.",
+  },
 ];
 
 const SLIDES = [
@@ -39,7 +66,11 @@ const SLIDES = [
 
 const SLIDE_MS = 8000;
 const ANSWER_VISIBLE_MS = 15000;
+// After the welcome, return to the Start screen if nobody taps to talk.
+const STARTED_IDLE_MS = 30000;
 const MAX_HISTORY_TURNS = 6;
+// If the voice takes longer than this, show the answer text anyway.
+const SHOW_TEXT_FALLBACK_MS = 6000;
 
 type WelcomeMessage = Schema["WelcomeMessage"]["type"];
 
@@ -59,6 +90,7 @@ function getRecognitionCtor(): any {
 
 export default function Kiosk() {
   const [phase, setPhase] = useState<Phase>("idle");
+  const [started, setStarted] = useState(false);
   const [lang, setLang] = useState<Lang>(LANGUAGES[0]);
   const [heard, setHeard] = useState("");
   const [answer, setAnswer] = useState("");
@@ -72,6 +104,7 @@ export default function Kiosk() {
   const recognitionRef = useRef<any>(null);
   const historyRef = useRef<Turn[]>([]);
   const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showAnswerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setSpeechSupported(getRecognitionCtor() !== null);
@@ -109,63 +142,95 @@ export default function Kiosk() {
     };
   }, []);
 
+  useEffect(() => {
+    warmUpPolly();
+  }, []);
+
   const clearResetTimer = () => {
     if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
     resetTimerRef.current = null;
   };
 
-  const goIdle = useCallback(() => {
-    clearResetTimer();
+  const stopSpeaking = () => {
+    if (showAnswerTimerRef.current) clearTimeout(showAnswerTimerRef.current);
+    showAnswerTimerRef.current = null;
     window.speechSynthesis?.cancel();
     stopPolly();
+  };
+
+  const goIdle = useCallback(() => {
+    clearResetTimer();
+    stopSpeaking();
     recognitionRef.current?.abort?.();
     historyRef.current = [];
     setHeard("");
     setAnswer("");
     setNotice("");
     setPhase("idle");
+    setStarted(false);
   }, []);
 
-  const scheduleReset = useCallback(() => {
-    clearResetTimer();
-    resetTimerRef.current = setTimeout(goIdle, ANSWER_VISIBLE_MS);
-  }, [goIdle]);
+  const scheduleReset = useCallback(
+    (afterMs: number = ANSWER_VISIBLE_MS) => {
+      clearResetTimer();
+      resetTimerRef.current = setTimeout(goIdle, afterMs);
+    },
+    [goIdle]
+  );
 
   const speakWithBrowser = useCallback(
-    (text: string, language: Lang) => {
+    (text: string, language: Lang, resetAfterMs: number) => {
       const synth = window.speechSynthesis;
       if (!synth) {
-        scheduleReset();
+        scheduleReset(resetAfterMs);
         return;
       }
       synth.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = language.speech;
-      utterance.onend = scheduleReset;
-      utterance.onerror = scheduleReset;
+      utterance.onend = () => scheduleReset(resetAfterMs);
+      utterance.onerror = () => scheduleReset(resetAfterMs);
       synth.speak(utterance);
     },
     [scheduleReset]
   );
 
+  // showAnswer is called when the voice starts, so text and sound appear together.
   const speak = useCallback(
-    (rawText: string, language: Lang) => {
+    (
+      rawText: string,
+      language: Lang,
+      showAnswer: () => void,
+      resetAfterMs: number = ANSWER_VISIBLE_MS
+    ) => {
       const text = toSpeakable(rawText);
-      if (!text) {
-        scheduleReset();
+      if (!text || !language.speech.startsWith("en")) {
+        // Browser voice for Swahili (Polly has none); it starts immediately.
+        showAnswer();
+        if (text) speakWithBrowser(text, language, resetAfterMs);
+        else scheduleReset(resetAfterMs);
         return;
       }
-      // Polly (natural voice) for English; browser voice for Swahili or if Polly fails.
-      if (language.speech.startsWith("en")) {
-        speakWithPolly(text, "en-US")
-          .then(scheduleReset)
-          .catch((e) => {
-            console.error("Polly failed, using browser voice", e);
-            speakWithBrowser(text, language);
-          });
-      } else {
-        speakWithBrowser(text, language);
-      }
+
+      let shown = false;
+      const show = () => {
+        if (shown) return;
+        shown = true;
+        if (showAnswerTimerRef.current) clearTimeout(showAnswerTimerRef.current);
+        showAnswerTimerRef.current = null;
+        showAnswer();
+      };
+      showAnswerTimerRef.current = setTimeout(show, SHOW_TEXT_FALLBACK_MS);
+
+      speakWithPolly(text, show)
+        .then((completed) => {
+          if (completed) scheduleReset(resetAfterMs);
+        })
+        .catch((e) => {
+          console.error("Polly failed, using browser voice", e);
+          show();
+          speakWithBrowser(text, language, resetAfterMs);
+        });
     },
     [scheduleReset, speakWithBrowser]
   );
@@ -196,8 +261,7 @@ export default function Kiosk() {
         { role: "assistant", text: reply }
       );
       setAnswer(reply);
-      setPhase("answer");
-      speak(reply, language);
+      speak(reply, language, () => setPhase("answer"));
     },
     [speak]
   );
@@ -207,8 +271,7 @@ export default function Kiosk() {
     if (!Ctor) return;
 
     clearResetTimer();
-    window.speechSynthesis?.cancel();
-    stopPolly();
+    stopSpeaking();
     setAnswer("");
     setHeard("");
     setNotice("");
@@ -250,6 +313,7 @@ export default function Kiosk() {
       } else {
         setPhase("idle");
         if (!failed) setNotice("I didn't catch that. Tap the button and try again.");
+        scheduleReset(STARTED_IDLE_MS);
       }
     };
 
@@ -261,10 +325,28 @@ export default function Kiosk() {
       console.error(e);
       setPhase("idle");
     }
-  }, [ask, lang]);
+  }, [ask, lang, scheduleReset]);
+
+  const current = messages.filter((m) => isCurrent(m, now));
+  const current0 = current[0];
+  const greeting = current0
+    ? current0.guestName
+      ? `${lang.welcomeName} ${current0.guestName}`
+      : current0.title
+    : lang.welcomeTo;
+
+  function begin() {
+    clearResetTimer();
+    stopSpeaking();
+    setNotice("");
+    setStarted(true);
+    speak(`${greeting}! ${lang.intro}`, lang, () => {}, STARTED_IDLE_MS);
+  }
 
   function onTap() {
-    if (phase === "listening") {
+    if (!started) {
+      begin();
+    } else if (phase === "listening") {
       recognitionRef.current?.stop?.();
     } else if (phase === "thinking") {
       return;
@@ -279,26 +361,23 @@ export default function Kiosk() {
     if (!text || phase === "thinking") return;
     setTyped("");
     clearResetTimer();
-    window.speechSynthesis?.cancel();
-    stopPolly();
+    stopSpeaking();
     ask(text, lang);
   }
 
-  const current = messages.filter((m) => isCurrent(m, now));
-  const current0 = current[0];
-  const greeting = current0
-    ? current0.guestName
-      ? `Welcome, ${current0.guestName}`
-      : current0.title
-    : "Welcome to Windows of Green Africa";
-  const subGreeting = current0?.message ?? "Tap the button and ask me anything about WGA.";
+  const subGreeting = !speechSupported
+    ? current0?.message ?? "Type your question below."
+    : started
+      ? lang.intro
+      : current0?.message ?? `Tap ${lang.start} to begin.`;
 
-  const buttonLabel =
-    phase === "listening"
+  const buttonLabel = !started
+    ? lang.start
+    : phase === "listening"
       ? "Listening… tap to stop"
       : phase === "thinking"
         ? "Thinking…"
-        : "Tap to talk";
+        : lang.talk;
 
   return (
     <div className="kiosk">
@@ -350,7 +429,7 @@ export default function Kiosk() {
 
         {speechSupported ? (
           <button
-            className={`kiosk-talk kiosk-talk-${phase}`}
+            className={`kiosk-talk kiosk-talk-${started ? phase : "start"}`}
             onClick={onTap}
             disabled={phase === "thinking"}
           >

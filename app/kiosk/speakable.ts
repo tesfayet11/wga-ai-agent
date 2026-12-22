@@ -5,6 +5,33 @@ const EMOJI = new RegExp(
   "gu"
 );
 
+// Very short fragments (e.g. "Dr.") are merged with the next sentence so speech
+// doesn't sound choppy.
+const MIN_CHUNK_CHARS = 40;
+
+/** Splits text into sentence-sized chunks for incremental text-to-speech. */
+export function splitSentences(text: string) {
+  // A sentence ends at . ! ? only when followed by whitespace, so emails,
+  // web addresses and decimals ("epc.com", "2.5") stay intact.
+  const parts =
+    text.match(/(?:[^.!?\n]|[.!?]+(?=\S))+(?:[.!?]+(?=\s|$)|\n|$)/g) ?? [text];
+  const chunks: string[] = [];
+  let buffer = "";
+  for (const part of parts) {
+    buffer += part;
+    if (buffer.trim().length >= MIN_CHUNK_CHARS) {
+      chunks.push(buffer.trim());
+      buffer = "";
+    }
+  }
+  const rest = buffer.trim();
+  if (rest) {
+    if (chunks.length) chunks[chunks.length - 1] += " " + rest;
+    else chunks.push(rest);
+  }
+  return chunks;
+}
+
 /** Removes emoji and Markdown symbols so text-to-speech reads it like a person would. */
 export function toSpeakable(text: string) {
   return text
