@@ -115,7 +115,7 @@ technology providers. Partnership pathways:
    certification and logistics to 7 landlocked countries.
 4. Local assembly & manufacturing joint ventures in Tanzania (UAV drones, solar components,
    energy storage), with technical apprenticeship programs.
-Partnership and investment inquiries: ir@greenafrica-epc.com
+Partnership and investment inquiries: ir@windowsofgreenafrica.com
 
 ## ESG and governance
 - Environmental: measurable biodiversity gain, water quality protection, nature-based flood solutions.
@@ -196,11 +196,11 @@ Regional / affiliate hubs:
 
 ## Contact
 - Telephone (headquarters / duty engineer): +255 22 211 4000
-- General inquiries: contact@windows-green-africa.com
+- General inquiries: contact@windowsofgreenafrica.com
 - Design office inquiries: design@windowsofgreenafrica.com
-- Investor relations: ir@greenafrica-epc.com
-- Procurement / tenders: tenders@greenafrica-epc.com
-- Executive secretariat: secretariat@greenafrica-epc.com
+- Investor relations: ir@windowsofgreenafrica.com
+- Procurement / tenders: tenders@windowsofgreenafrica.com
+- Executive secretariat: secretariat@windowsofgreenafrica.com
 - A contact form is available at https://www.windowsofgreenafrica.com/contact
 Office hours are not published on the website.
 `;
