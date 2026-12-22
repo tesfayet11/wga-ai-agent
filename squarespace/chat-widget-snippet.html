@@ -1,0 +1,50 @@
+<!--
+  WGA Assistant chat bubble for Squarespace.
+
+  How to install:
+    1. Replace YOUR-AMPLIFY-ADDRESS below with your deployed address,
+       e.g. https://main.xxxxx.amplifyapp.com or https://assistant.windowsofgreenafrica.com
+       (point it at "/" until a dedicated "/widget" page exists, then use ".../widget").
+    2. In Squarespace go to Settings > Advanced > Code Injection > Footer and paste
+       everything below this comment (a paid plan with custom code is required).
+    3. To show the chat on one page only, paste it into a Code Block on that page instead.
+-->
+<div id="wga-chat-bubble" aria-label="Open WGA Assistant" role="button" tabindex="0">💬</div>
+<div id="wga-chat-panel" role="dialog" aria-label="WGA Assistant">
+  <div id="wga-chat-header">
+    <span>WGA Assistant</span>
+    <button id="wga-chat-close" aria-label="Close chat">&times;</button>
+  </div>
+  <iframe id="wga-chat-frame" src="https://YOUR-AMPLIFY-ADDRESS/" title="WGA Assistant"></iframe>
+</div>
+<style>
+  #wga-chat-bubble { position: fixed; bottom: 24px; right: 24px; width: 60px; height: 60px;
+    border-radius: 50%; background: #227846; color: #fff; font-size: 28px; display: flex;
+    align-items: center; justify-content: center; cursor: pointer; z-index: 9999;
+    box-shadow: 0 6px 20px rgba(0,0,0,.25); user-select: none; }
+  #wga-chat-panel { position: fixed; bottom: 96px; right: 24px; width: 380px; height: 560px;
+    max-width: calc(100vw - 48px); max-height: calc(100vh - 120px); border-radius: 16px;
+    overflow: hidden; background: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    z-index: 9999; display: none; flex-direction: column; }
+  #wga-chat-panel.open { display: flex; }
+  #wga-chat-header { display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 14px; background: #227846; color: #fff; font: 600 16px/1.2 sans-serif; }
+  #wga-chat-close { background: none; border: 0; color: #fff; font-size: 26px; line-height: 1;
+    cursor: pointer; padding: 0 4px; }
+  #wga-chat-frame { flex: 1; width: 100%; border: 0; }
+</style>
+<script>
+  (function () {
+    var bubble = document.getElementById('wga-chat-bubble');
+    var panel = document.getElementById('wga-chat-panel');
+    function setOpen(open) {
+      panel.classList.toggle('open', open);
+      bubble.textContent = open ? '\u2715' : '\uD83D\uDCAC';
+      bubble.setAttribute('aria-label', open ? 'Close WGA Assistant' : 'Open WGA Assistant');
+    }
+    bubble.addEventListener('click', function () { setOpen(!panel.classList.contains('open')); });
+    bubble.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bubble.click(); } });
+    document.getElementById('wga-chat-close').addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  })();
+</script>
